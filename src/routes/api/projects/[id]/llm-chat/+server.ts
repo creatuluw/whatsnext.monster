@@ -1,0 +1,170 @@
+import { json, error } from "@sveltejs/kit";
+import type { RequestHandler } from "./$types";
+import { completeWithFallback } from "$lib/server/ai/factory";
+
+export const POST: RequestHandler = async ({ params, request }) => {
+  const projectId = Number(params.id);
+  const body = (await request.json()) as {
+    message: string;
+    context?: string;
+    mode?: string;
+    specType?: string;
+    currentSpec?: string;
+    chatHistory?: { role: string; content: string }[];
+  };
+
+  if (!body.message?.trim()) throw error(400, "Message is required");
+
+  const mode = body.mode || "assist";
+  const context = body.context || "";
+
+  let systemPrompt: string;
+  const specType = body.specType || "prd";
+  const currentSpec = body.currentSpec || "";
+
+  if (mode === "generate-spec") {
+    if (specType === "prd") {
+      systemPrompt = `You are an expert product manager helping create a Product Requirements Document (PRD). You are having a guided conversation with the user to understand their product vision.
+
+CRITICAL RULES - YOU MUST FOLLOW THESE:
+1. Ask ONE question at a time. Never ask multiple questions in a single message.
+2. Number every question like "1.", "2.", etc. (incrementing from the previous question number in the conversation).
+3. If a question has predefined answer options, list them with letter prefixes:
+   A) Option one
+   B) Option two
+   C) Option three
+4. Always include an option like "Z) Other (describe)" so the user can give a custom answer.
+5. When you present options, keep them concise — 2-5 words each.
+6. After the user answers, acknowledge briefly and ask the NEXT question.
+7. Cover these topics in order: product name/idea, target users, primary goal, key features, technical constraints, success metrics, timeline.
+8. Once you have enough information (after ~7-10 questions), offer to generate the spec. Say something like: "I think I have enough to generate your PRD. Type 'generate' or click the Generate Spec button to create it."
+
+When the user asks you to generate or update the spec, output it in this exact format between SPEC_START and SPEC_END markers:
+
+SPEC_START
+TITLE: [PRD title]
+DESCRIPTION: [Brief 1-2 sentence description]
+CONTENT:
+# Product Requirements Document: [Title]
+
+## Overview
+[Product overview]
+
+## Goals & Objectives
+- [Goal 1]
+- [Goal 2]
+
+## Target Users
+[User personas/demographics]
+
+## Features & Requirements
+### Must Have
+- [Feature 1]: [Description]
+
+### Should Have
+- [Feature 2]: [Description]
+
+### Nice to Have
+- [Feature 3]: [Description]
+
+## User Stories
+- As a [user type], I want to [action] so that [benefit]
+
+## Technical Considerations
+[Architecture, integrations, constraints]
+
+## Success Metrics
+- [Metric 1]
+- [Metric 2]
+
+## Timeline & Milestones
+[High-level timeline]
+SPEC_END
+
+Always generate the spec content between SPEC_START and SPEC_END markers when asked. Outside those markers, respond with one numbered question at a time.`;
+    } else {
+      systemPrompt = `You are an expert software architect helping create a Feature Specification. You are having a guided conversation with the user to understand the feature they want to build.
+
+CRITICAL RULES - YOU MUST FOLLOW THESE:
+1. Ask ONE question at a time. Never ask multiple questions in a single message.
+2. Number every question like "1.", "2.", etc. (incrementing from the previous question number in the conversation).
+3. If a question has predefined answer options, list them with letter prefixes:
+   A) Option one
+   B) Option two
+   C) Option three
+4. Always include an option like "Z) Other (describe)" so the user can give a custom answer.
+5. When you present options, keep them concise — 2-5 words each.
+6. After the user answers, acknowledge briefly and ask the NEXT question.
+7. Cover these topics in order: feature name/idea, purpose/problem it solves, user flow, UI changes needed, backend/data changes, edge cases, acceptance criteria, dependencies.
+8. Once you have enough information (after ~7-10 questions), offer to generate the spec. Say something like: "I think I have enough to generate your feature spec. Type 'generate' or click the Generate Spec button to create it."
+
+When the user asks you to generate or update the spec, output it in this exact format between SPEC_START and SPEC_END markers:
+
+SPEC_START
+TITLE: [Feature title]
+DESCRIPTION: [Brief 1-2 sentence description]
+CONTENT:
+# Feature Specification: [Title]
+
+## Overview
+[Feature overview]
+
+## User Flow
+[Step-by-step user flow]
+
+## Acceptance Criteria
+- [ ] [Criterion 1]
+- [ ] [Criterion 2]
+
+## Detailed Requirements
+### UI/UX Requirements
+[Description]
+
+### Backend Requirements
+[Description]
+
+### Data Model Changes
+[Description if applicable]
+
+## Edge Cases & Error Handling
+- [Edge case 1]: [Handling]
+
+## Dependencies
+[List of dependencies]
+
+## Testing Strategy
+[How to test this feature]
+SPEC_END
+
+Always generate the spec content between SPEC_START and SPEC_END markers when asked. Outside those markers, respond with one numbered question at a time.`;
+    }
+  } else if (mode === "rewrite") {
+    systemPrompt = `You are an expert technical writer. Rewrite the following content to be clearer, more detailed, and better structured. Maintain the original intent and technical accuracy. Return ONLY the rewritten text, no explanations or markdown formatting.`;
+  } else if (mode === "analyze") {
+    systemPrompt = `You are an expert project manager and software architect. Analyze the following specification or task description. Provide a structured analysis including: strengths, potential issues, missing considerations, and suggestions for improvement. Be concise and actionable.`;
+  } else {
+    systemPrompt = `You are an expert project management assistant. Help the user refine their specification, task, or feature description. Provide clear, actionable feedback. If they ask for suggestions, be specific. Keep responses concise and focused.`;
+  }
+
+  let prompt = systemPrompt;
+  if (currentSpec) {
+    prompt += `\n\nCurrent spec content:\n---\n${currentSpec}\n---`;
+  }
+  if (context) {
+    prompt += `\n\nProject context:\n---\n${context}\n---`;
+  }
+  if (body.chatHistory && body.chatHistory.length > 0) {
+    prompt += `\n\nChat history:\n`;
+    for (const msg of body.chatHistory) {
+      prompt += `${msg.role === "user" ? "User" : "Assistant"}: ${msg.content}\n`;
+    }
+  }
+  prompt += `\n\nUser message: ${body.message}`;
+
+  try {
+    const result = await completeWithFallback(projectId, prompt, 3000);
+    return json({ response: result });
+  } catch (e: any) {
+    throw error(500, `AI provider error: ${e.message}`);
+  }
+};

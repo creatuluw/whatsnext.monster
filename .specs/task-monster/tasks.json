@@ -1,0 +1,730 @@
+{
+  "project": "task-monster",
+  "spec": ".specs/task-monster/spec.md",
+  "developmentMethodology": "TDD (RED-GREEN-REFACTOR cycle)",
+  "tasks": [
+    {
+      "id": "setup-001",
+      "phase": "Setup",
+      "title": "Scaffold SvelteKit project with Drizzle + SQLite",
+      "description": "FR-1 foundation: Run npx sv create to scaffold a SvelteKit project with TypeScript, Drizzle ORM, and local SQLite. Configure project structure with src/lib/server for database and AI logic, src/lib/components for UI components, src/routes for pages.",
+      "acceptanceCriteria": [
+        "TDD: Write test that verifies SvelteKit dev server starts without errors",
+        "TDD: Write test that Drizzle client connects to SQLite and responds to basic queries",
+        "TDD: Write test that the project builds successfully with npm run build",
+        "Verify tsconfig.json targets ES2022 with strict mode enabled",
+        "Verify drizzle.config.ts points to ./data/task-monster.db",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-1"
+    },
+    {
+      "id": "setup-002",
+      "phase": "Setup",
+      "title": "Define Drizzle schema for all entities",
+      "description": "FR-1, FR-3, FR-4, FR-5: Define Drizzle ORM schemas for: projects (id, name, description, prdText, createdAt, updatedAt), tasks (id, projectId, tagId, title, description, status, priority, details, testStrategy, metadata, order, parentId), dependencies (taskId, dependsOnTaskId), tags (id, projectId, name, isDefault), complexityReports (id, taskId, score, recommendedSubtasks, expansionPrompt, analysis, createdAt), researchResults (id, taskId, query, results, provider, createdAt), aiProviderConfig (id, projectId, provider, apiKey (encrypted), model, role). Use SQLite integer types with Drizzle mappings.",
+      "acceptanceCriteria": [
+        "TDD: Write test that all schema tables can be created via Drizzle migrations",
+        "TDD: Write test that inserting a project and querying it returns all fields correctly",
+        "TDD: Write test that task foreign keys to project and tag are enforced",
+        "TDD: Write test that dependency foreign keys to tasks are enforced",
+        "TDD: Refactor schema to use consistent naming conventions (camelCase JS, snake_case SQL)",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-1, FR-3, FR-4, FR-5"
+    },
+    {
+      "id": "setup-003",
+      "phase": "Setup",
+      "title": "Implement Glacier design system as Svelte component library",
+      "description": "FR-12 foundation: Create CSS custom properties file with all Glacier tokens (colors in OKLCH, typography, spacing on 4pt scale, radius, shadows, motion). Build base Svelte components: Button (primary/secondary/ghost/danger, sm/md/lg), Tag (default/accent/success/warning/danger), Input (with focus ring, mono font), Toggle, Card, Accordion, Modal, Toast, SearchAhead, Nav. Each component accepts variant and size props. Follow the exact CSS from docs/design-system-glacier.html.",
+      "acceptanceCriteria": [
+        "TDD: Write test that all CSS custom properties are defined in :root",
+        "TDD: Write test that Button component renders all 4 variants with correct styles",
+        "TDD: Write test that Modal opens and closes with proper animation classes",
+        "TDD: Write test that SearchAhead filters options and emits selected values",
+        "TDD: Refactor components to use shared design token imports",
+        "Verify OKLCH colors match Glacier spec exactly",
+        "Verify Chakra Petch and Figtree fonts load correctly",
+        "Verify all components pass WCAG 2.1 AA contrast requirements",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-12"
+    },
+    {
+      "id": "setup-004",
+      "phase": "Setup",
+      "title": "Create layout and navigation shell",
+      "description": "FR-12: Build the root +layout.svelte with sticky Glacier nav bar, sidebar for project list and next-task widget, and main content area. Implement responsive grid layout. Add page entrance animations (slideUp with stagger). Create +page.svelte for the dashboard/home view.",
+      "acceptanceCriteria": [
+        "TDD: Write test that layout renders nav with brand mark and navigation links",
+        "TDD: Write test that sidebar shows project list and collapses on mobile",
+        "TDD: Write test that page entrance animations apply with stagger delays",
+        "TDD: Refactor layout to handle loading states gracefully",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-12"
+    },
+    {
+      "id": "core-001",
+      "phase": "Core",
+      "title": "Implement Project CRUD API routes",
+      "description": "FR-1: Create SvelteKit server API routes for projects. POST /api/projects (create), GET /api/projects (list with stats), GET /api/projects/[id] (detail with task counts), PATCH /api/projects/[id] (update), DELETE /api/projects/[id] (cascade delete). Include progress calculation (% of tasks in done/cancelled status). Add validation: name required, max 200 chars.",
+      "acceptanceCriteria": [
+        "TDD: Write test that POST /api/projects creates a project and returns 201",
+        "TDD: Write test that GET /api/projects returns list with progress stats",
+        "TDD: Write test that DELETE /api/projects/[id] removes project and cascades to tasks, tags",
+        "TDD: Write test that creating a project auto-creates a default 'main' tag",
+        "TDD: Refactor to use shared validation middleware across all CRUD routes",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-1"
+    },
+    {
+      "id": "core-002",
+      "phase": "Core",
+      "title": "Implement Task CRUD API routes",
+      "description": "FR-3: Create SvelteKit server API routes for tasks. POST /api/projects/[id]/tasks (create with auto-increment ID per tag), GET (list with filters: status, priority, tag), GET /api/projects/[id]/tasks/[taskId] (detail), PATCH (update any field), DELETE (with confirmation). Support subtasks via parentId field. Status transitions: pending→in-progress→review→done, and deferred/cancelled from any status. Marking parent done auto-marks subtasks done. Bulk status updates via PATCH /api/projects/[id]/tasks/bulk-status.",
+      "acceptanceCriteria": [
+        "TDD: Write test that POST creates a task with auto-incremented ID within tag scope",
+        "TDD: Write test that PATCH updates task fields and returns updated task",
+        "TDD: Write test that setting parent task to 'done' auto-marks all subtasks 'done'",
+        "TDD: Write test that bulk status update applies to comma-separated task IDs",
+        "TDD: Write test that invalid status transitions return 400 with error message",
+        "TDD: Write test that metadata field accepts arbitrary JSON up to 10KB",
+        "TDD: Refactor to extract status transition logic into a state machine utility",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-3"
+    },
+    {
+      "id": "core-003",
+      "phase": "Core",
+      "title": "Implement Dependency Management system",
+      "description": "FR-4: Create dependency API routes and graph resolution logic. POST /api/projects/[id]/dependencies (add dependency), DELETE (remove), GET /api/projects/[id]/dependencies/validate (check cycles and missing refs), POST /api/projects/[id]/dependencies/fix (auto-fix). Implement cycle detection using DFS. Implement dependency resolution: a dependency is satisfied when its task is 'done' or 'cancelled'. Create isTaskReady(taskId) function that checks all dependencies are satisfied.",
+      "acceptanceCriteria": [
+        "TDD: Write test that adding a valid dependency creates the relationship",
+        "TDD: Write test that adding a circular dependency is detected and rejected with 400",
+        "TDD: Write test that self-dependency is rejected",
+        "TDD: Write test that validate-dependencies detects references to deleted tasks",
+        "TDD: Write test that fix-dependencies removes orphaned references automatically",
+        "TDD: Write test that isTaskReady returns true only when all deps are done/cancelled",
+        "TDD: Write test that dependencies work across tags within same project",
+        "TDD: Refactor cycle detection into a reusable graph utility class",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-4"
+    },
+    {
+      "id": "core-004",
+      "phase": "Core",
+      "title": "Implement Tag/Workstream management",
+      "description": "FR-5: Create tag API routes. POST /api/projects/[id]/tags (create tag), GET (list with stats), PATCH /api/projects/[id]/tags/[tagId] (rename), DELETE (with cascade), POST /api/projects/[id]/tags/copy (copy tag). POST /api/projects/[id]/tags/move (move tasks between tags with optional --with-dependencies). Each tag stores tasks independently. 'main' tag is default and cannot be deleted. Stats per tag: task count, % complete, ready count.",
+      "acceptanceCriteria": [
+        "TDD: Write test that creating a tag stores it under the correct project",
+        "TDD: Write test that listing tags includes accurate progress stats",
+        "TDD: Write test that copying a tag duplicates all its tasks with new IDs",
+        "TDD: Write test that moving a task between tags updates both tag task lists",
+        "TDD: Write test that moving with --with-dependencies pulls dependency tasks along",
+        "TDD: Write test that the default 'main' tag cannot be deleted",
+        "TDD: Write test that task ID collision on tag copy generates new sequential IDs",
+        "TDD: Refactor tag operations to use database transactions for atomicity",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-5"
+    },
+    {
+      "id": "core-005",
+      "phase": "Core",
+      "title": "Implement AI Provider abstraction layer",
+      "description": "FR-10: Create src/lib/server/ai/provider.ts that defines an AIProvider interface with methods: complete(prompt, options), validateKey(). Implement providers: AnthropicProvider, OpenAIProvider, GoogleProvider, PerplexityProvider, XAIProvider, OpenRouterProvider, MistralProvider, GroqProvider, AzureOpenAIProvider, OllamaProvider. Create AIProviderFactory that instantiates the correct provider based on config. Store encrypted API keys in a local .env file (not in database). Create config routes: GET/PUT /api/settings/ai-providers.",
+      "acceptanceCriteria": [
+        "TDD: Write test that AIProviderFactory returns correct provider class for each provider name",
+        "TDD: Write test that AnthropicProvider.complete sends correct request format to Anthropic API",
+        "TDD: Write test that OpenAIProvider.complete sends correct request format to OpenAI API",
+        "TDD: Write test that invalid API keys are detected by validateKey() method",
+        "TDD: Write test that API keys stored in .env are not exposed via API responses",
+        "TDD: Write test that fallback provider is used when main provider fails",
+        "TDD: Refactor to use a base class with shared retry logic with exponential backoff",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-10"
+    },
+    {
+      "id": "core-006",
+      "phase": "Core",
+      "title": "Implement PRD Parsing with AI",
+      "description": "FR-2: Create POST /api/projects/[id]/parse-prd route. Accept PRD as text body or file upload (.txt, .md). Send to configured AI provider with structured prompt that generates tasks in JSON format with: id, title, description, status (pending), dependencies, priority (high/medium/low), details, testStrategy. Support numTasks parameter. Handle token limit errors by chunking. Store generated tasks in database. Return generated task list. Support regeneration.",
+      "acceptanceCriteria": [
+        "TDD: Write test that parsing a valid PRD creates tasks with all required fields",
+        "TDD: Write test that empty PRD returns 400 with clear error message",
+        "TDD: Write test that numTasks parameter limits the number of generated tasks",
+        "TDD: Write test that dependencies between generated tasks are valid (no cycles, no missing refs)",
+        "TDD: Write test that AI API errors are handled gracefully with retry option",
+        "TDD: Write test that file upload accepts .txt and .md, rejects other formats",
+        "TDD: Write test that Unicode PRD text is handled correctly",
+        "TDD: Refactor AI prompt construction into a separate prompt-builder module",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-2"
+    },
+    {
+      "id": "core-007",
+      "phase": "Core",
+      "title": "Implement Task Expansion with AI",
+      "description": "FR-7: Create POST /api/projects/[id]/tasks/[taskId]/expand route. Sends task context to AI, generates subtasks with: id (auto-increment within parent), title, description, details, testStrategy, status (pending). Support numSubtasks parameter. Support --force to regenerate. Support --research flag for research-backed generation. POST /api/projects/[id]/tasks/expand-all to expand all tasks above complexity threshold.",
+      "acceptanceCriteria": [
+        "TDD: Write test that expanding a task creates subtasks linked to the parent",
+        "TDD: Write test that --force clears existing subtasks before regenerating",
+        "TDD: Write test that subtask IDs are sequential within parent scope (1, 2, 3...)",
+        "TDD: Write test that expand-all only expands tasks above complexity threshold",
+        "TDD: Write test that parent metadata is preserved during expansion",
+        "TDD: Write test that expansion with --research includes research context in prompt",
+        "TDD: Refactor to process expansions sequentially with progress tracking",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-7"
+    },
+    {
+      "id": "core-008",
+      "phase": "Core",
+      "title": "Implement Complexity Analysis with AI",
+      "description": "FR-6: Create POST /api/projects/[id]/analyze-complexity route. Sends each task to AI for scoring (1-10). AI returns: score, justification, recommendedSubtasks count, expansionPrompt. Save results to complexityReports table. GET /api/projects/[id]/complexity-report displays formatted report sorted by score (highest first). Include distribution stats. Support configurable threshold. Support --research flag.",
+      "acceptanceCriteria": [
+        "TDD: Write test that complexity analysis scores each task between 1 and 10",
+        "TDD: Write test that report is saved to database with all fields",
+        "TDD: Write test that GET complexity report returns tasks sorted by score descending",
+        "TDD: Write test that distribution stats correctly categorize low/medium/high",
+        "TDD: Write test that tasks above threshold are flagged for expansion",
+        "TDD: Write test that re-running analysis replaces previous report",
+        "TDD: Refactor scoring logic to be independent of specific AI provider response format",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-6"
+    },
+    {
+      "id": "core-009",
+      "phase": "Core",
+      "title": "Implement Next Task recommendation engine",
+      "description": "FR-8: Create GET /api/projects/[id]/next-task route. Implements priority-based task selection: (1) filter to pending/in-progress tasks, (2) exclude tasks with unsatisfied dependencies, (3) sort by priority (high > medium > low), (4) tiebreak by dependent count (more dependents first), (5) tiebreak by task ID (lower first). Return full task details with blocked task explanations. Include one-click action suggestions.",
+      "acceptanceCriteria": [
+        "TDD: Write test that next-task returns highest priority unblocked task",
+        "TDD: Write test that next-task skips tasks with incomplete dependencies",
+        "TDD: Write test that next-task tiebreaks by dependent count then task ID",
+        "TDD: Write test that next-task returns null/404 when all tasks are done or blocked",
+        "TDD: Write test that blocked task explanations list which dependencies are incomplete",
+        "TDD: Write test that next-task respects current active tag filter",
+        "TDD: Refactor scoring/sorting into a pure function with testable ranking logic",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-8"
+    },
+    {
+      "id": "core-010",
+      "phase": "Core",
+      "title": "Implement AI Research integration",
+      "description": "FR-9: Create POST /api/research route. Accepts query string and optional project context (tech stack, task references). Sends to configured research AI provider (default: Perplexity if available, else main provider). Store results in researchResults table. Allow attaching research to tasks/subtasks. Research results displayed in formatted markdown view.",
+      "acceptanceCriteria": [
+        "TDD: Write test that research query sends to configured research provider",
+        "TDD: Write test that research results are stored in database",
+        "TDD: Write test that attaching research to a task creates the link",
+        "TDD: Write test that research query with project context includes relevant info in prompt",
+        "TDD: Write test that research falls back to main provider if research provider unavailable",
+        "TDD: Refactor to support streaming responses for long research results",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "FR-9"
+    },
+    {
+      "id": "core-011",
+      "phase": "Core",
+      "title": "Implement Export functionality",
+      "description": "FR-11: Create GET /api/projects/[id]/export route with format parameter (json, markdown). JSON export produces tasks.json-compatible format. Markdown export generates individual task files with header format (Task ID, Title, Status, Dependencies, Priority, Description, Details, Test Strategy). Support filtering by tag, status, priority. GET /api/projects/[id]/complexity-report/export for complexity report export.",
+      "acceptanceCriteria": [
+        "TDD: Write test that JSON export produces valid tasks.json structure with all fields",
+        "TDD: Write test that Markdown export generates correctly formatted task files",
+        "TDD: Write test that export filtering by status only includes matching tasks",
+        "TDD: Write test that export filtering by tag only includes that tag's tasks",
+        "TDD: Write test that complexity report export includes distribution stats",
+        "TDD: Refactor export formatters into separate modules per format type",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "FR-11"
+    },
+    {
+      "id": "ui-001",
+      "phase": "UI",
+      "title": "Build Project Dashboard page",
+      "description": "FR-12: Create / route (dashboard) showing all projects as cards with: project name, description, progress bar (% complete), task count, last updated. 'New Project' button opens modal with name, description, PRD text fields. Clicking a project navigates to /projects/[id]. Implement Glacier card styling with hover states, brand marks, and spec-style layout.",
+      "acceptanceCriteria": [
+        "TDD: Write test that dashboard renders project cards with correct progress percentages",
+        "TDD: Write test that clicking 'New Project' opens modal form",
+        "TDD: Write test that creating a project via modal adds it to the dashboard",
+        "TDD: Write test that empty state shows helpful message with CTA",
+        "TDD: Refactor to use shared project card component",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-12"
+    },
+    {
+      "id": "ui-002",
+      "phase": "UI",
+      "title": "Build Project Detail page with Kanban board",
+      "description": "FR-12: Create /projects/[id] route with Kanban board view. Columns: pending, in-progress, review, done. Each column shows task cards with: ID, title, priority badge, complexity badge, dependency indicator. Drag-and-drop between columns triggers status update. Tag tabs across the top. 'Next Task' widget in sidebar. Filter bar with status, priority, tag selectors.",
+      "acceptanceCriteria": [
+        "TDD: Write test that Kanban columns render tasks filtered by their status",
+        "TDD: Write test that dragging a task card to another column updates its status",
+        "TDD: Write test that tag tabs filter the board to show only that tag's tasks",
+        "TDD: Write test that priority badges render with correct Glacier tag styles",
+        "TDD: Write test that dependency indicator shows blocked/unblocked state",
+        "TDD: Refactor drag-and-drop logic into a reusable Svelte action",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-12"
+    },
+    {
+      "id": "ui-003",
+      "phase": "UI",
+      "title": "Build Task Detail panel/modal",
+      "description": "FR-3, FR-4, FR-7: Create slide-out panel or modal for task detail view. Shows: full title, description, status (editable), priority (editable), details (editable textarea), testStrategy (editable), subtasks list (collapsible accordion), dependency list with status indicators, metadata viewer/editor (JSON), action buttons (expand, research, delete). Editing fields auto-saves via PATCH API.",
+      "acceptanceCriteria": [
+        "TDD: Write test that task detail panel shows all task fields correctly",
+        "TDD: Write test that editing title/description auto-saves on blur",
+        "TDD: Write test that status dropdown only shows valid transitions",
+        "TDD: Write test that subtask accordion expands to show subtask details",
+        "TDD: Write test that dependency list shows blocked/unblocked icons for each dep",
+        "TDD: Write test that metadata editor validates JSON and enforces 10KB limit",
+        "TDD: Refactor to use a shared auto-save composable/function",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-3, FR-4"
+    },
+    {
+      "id": "ui-004",
+      "phase": "UI",
+      "title": "Build PRD Parser page",
+      "description": "FR-2: Create /projects/[id]/parse-prd route. Shows textarea for pasting PRD, file upload dropzone, num-tasks slider (1-50), 'Parse' button. Parsing shows progress indicator. Results page shows generated tasks in list view with expand/collapse. 'Save & Continue' button saves tasks and navigates to project board. Support regeneration with different parameters.",
+      "acceptanceCriteria": [
+        "TDD: Write test that PRD textarea accepts pasted text",
+        "TDD: Write test that file upload accepts .txt and .md files, rejects others",
+        "TDD: Write test that parsing progress indicator shows during AI call",
+        "TDD: Write test that generated tasks display in expandable list",
+        "TDD: Write test that regeneration clears previous tasks and generates new ones",
+        "TDD: Refactor file upload into a reusable dropzone component",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-2"
+    },
+    {
+      "id": "ui-005",
+      "phase": "UI",
+      "title": "Build Complexity Analysis page",
+      "description": "FR-6: Create /projects/[id]/complexity route. Shows 'Analyze' button with research toggle. Analysis progress shows per-task scoring. Results displayed as: sorted table (task, score bar, recommended subtasks, action), distribution chart (low/medium/high counts), expansion commands per task. Clicking 'Expand' on a task navigates to expansion view.",
+      "acceptanceCriteria": [
+        "TDD: Write test that analysis page renders with analyze button",
+        "TDD: Write test that clicking analyze shows per-task progress",
+        "TDD: Write test that results table sorts by score descending",
+        "TDD: Write test that distribution chart shows correct low/medium/high counts",
+        "TDD: Write test that expand buttons link to correct task expansion views",
+        "TDD: Refactor score visualization into a reusable bar component",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-6"
+    },
+    {
+      "id": "ui-006",
+      "phase": "UI",
+      "title": "Build AI Provider Settings page",
+      "description": "FR-10: Create /settings/ai-providers route. Shows provider cards with: provider name, status indicator (connected/error), model selector, API key input (masked), test connection button. Three sections: Main Model, Research Model, Fallback Model. Save button validates all keys before persisting. Shows token usage stats per provider.",
+      "acceptanceCriteria": [
+        "TDD: Write test that settings page renders provider cards for all supported providers",
+        "TDD: Write test that API key input masks the value and has show/hide toggle",
+        "TDD: Write test that test connection button calls validateKey and shows result",
+        "TDD: Write test that save validates all configured keys before persisting",
+        "TDD: Write test that token usage stats display per provider",
+        "TDD: Refactor provider card into a reusable component",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-10"
+    },
+    {
+      "id": "ui-007",
+      "phase": "UI",
+      "title": "Build Tag management interface",
+      "description": "FR-5: Integrate tag management into project detail page. Tag tabs across top with: tag name, task count badge, completion %. 'Add Tag' button opens modal with name field. Tag context menu: rename, copy, delete. Active tag highlighted. Task operations scoped to active tag. Tag switcher in sidebar for quick navigation.",
+      "acceptanceCriteria": [
+        "TDD: Write test that tag tabs render with correct task counts and completion %",
+        "TDD: Write test that clicking a tag tab filters all views to that tag",
+        "TDD: Write test that adding a tag via modal creates it and switches to it",
+        "TDD: Write test that tag context menu shows rename/copy/delete options",
+        "TDD: Write test that deleting a non-default tag removes it and switches to main",
+        "TDD: Refactor tag state management into a Svelte store",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-5"
+    },
+    {
+      "id": "ui-008",
+      "phase": "UI",
+      "title": "Build Dependency graph visualization",
+      "description": "FR-4: Create interactive dependency graph visualization on project detail page. Nodes represent tasks (colored by status, sized by priority). Edges represent dependencies. Clicking a node opens task detail. Drag to rearrange. Zoom and pan. Legend showing status colors. 'Validate' button runs validation and highlights problematic edges.",
+      "acceptanceCriteria": [
+        "TDD: Write test that graph renders nodes for each task with correct status colors",
+        "TDD: Write test that edges connect tasks to their dependencies",
+        "TDD: Write test that clicking a node opens the task detail panel",
+        "TDD: Write test that validate button highlights circular dependencies in red",
+        "TDD: Write test that graph handles up to 50 tasks without performance issues",
+        "TDD: Refactor graph rendering to use canvas or SVG for performance",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "FR-4"
+    },
+    {
+      "id": "ui-009",
+      "phase": "UI",
+      "title": "Build Research panel and integration",
+      "description": "FR-9: Create research panel accessible from task detail and as standalone page. Shows search input, results in formatted markdown, option to attach to current task. Research history list. Uses Glacier SearchAhead component for query suggestions.",
+      "acceptanceCriteria": [
+        "TDD: Write test that research panel accepts query input and sends to API",
+        "TDD: Write test that results display in formatted markdown with code highlighting",
+        "TDD: Write test that attaching research to a task persists the link",
+        "TDD: Write test that research history shows previous queries",
+        "TDD: Refactor markdown rendering to handle code blocks and links safely",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "FR-9"
+    },
+    {
+      "id": "ui-010",
+      "phase": "UI",
+      "title": "Build Export and reporting views",
+      "description": "FR-11: Create /projects/[id]/export route with format selector (JSON, Markdown), filter options (tag, status, priority), preview area, and download button. Project progress report view with charts (status distribution, complexity distribution, timeline).",
+      "acceptanceCriteria": [
+        "TDD: Write test that export page shows format selector and filter options",
+        "TDD: Write test that JSON preview shows valid tasks.json structure",
+        "TDD: Write test that Markdown preview shows correctly formatted task files",
+        "TDD: Write test that download button triggers file download with correct format",
+        "TDD: Write test that progress report shows accurate status distribution chart",
+        "TDD: Refactor chart components to use a shared visualization library",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "FR-11"
+    },
+    {
+      "id": "ui-011",
+      "phase": "UI",
+      "title": "Build Next Task widget and sidebar",
+      "description": "FR-8: Create persistent sidebar widget showing recommended next task. Displays: task ID, title, priority badge, complexity badge, dependency count, 'Start Task' button. When no task is available, shows 'All done!' or lists blocking tasks. Widget updates reactively when tasks change status.",
+      "acceptanceCriteria": [
+        "TDD: Write test that widget shows the highest priority unblocked task",
+        "TDD: Write test that clicking 'Start Task' sets status to in-progress",
+        "TDD: Write test that widget updates when tasks change status",
+        "TDD: Write test that 'All done!' state shows when all tasks complete",
+        "TDD: Write test that blocking tasks are listed when next task is unavailable",
+        "TDD: Refactor widget to use reactive store subscriptions",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-8"
+    },
+    {
+      "id": "ui-012",
+      "phase": "UI",
+      "title": "Implement toast notification system",
+      "description": "FR-12: Create global toast notification system using Glacier Toast component. Toast types: default, success, warning, danger. Auto-dismiss with progress bar. Toast triggers: task status changes, AI operations complete/error, export success, dependency validation results. Position: bottom-right. Stack multiple toasts.",
+      "acceptanceCriteria": [
+        "TDD: Write test that toast appears on task status change with correct type",
+        "TDD: Write test that success toast shows green indicator and auto-dismisses",
+        "TDD: Write test that error toast shows red indicator and requires manual dismiss",
+        "TDD: Write test that multiple toasts stack without overlap",
+        "TDD: Write test that progress bar animates correctly for auto-dismiss duration",
+        "TDD: Refactor toast system into a global Svelte store with action helpers",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-12"
+    },
+    {
+      "id": "edge-001",
+      "phase": "Edge Cases",
+      "title": "Handle empty and invalid PRD inputs",
+      "description": "Edge Case 1, 8: Validate PRD input before sending to AI. Reject empty, whitespace-only, or extremely short (< 50 chars) PRDs. Handle PRD that exceeds model token limit by chunking into sections and merging results. Show clear error messages.",
+      "acceptanceCriteria": [
+        "TDD: Write test that empty PRD returns 400 with 'PRD text is required' message",
+        "TDD: Write test that whitespace-only PRD returns 400",
+        "TDD: Write test that very short PRD (< 50 chars) returns 400 with suggestion to add detail",
+        "TDD: Write test that oversized PRD is chunked and results are merged",
+        "TDD: Write test that merged chunk results maintain consistent task IDs and dependencies",
+        "TDD: Refactor validation into a shared PRD validation utility",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "Edge Cases 1, 8"
+    },
+    {
+      "id": "edge-002",
+      "phase": "Edge Cases",
+      "title": "Handle AI provider errors and rate limits",
+      "description": "Edge Cases 5, 6: Implement robust error handling for AI API calls. Rate limits (429): exponential backoff with max 3 retries, queue requests. Invalid keys (401): show provider-specific error, don't save. Network errors: queue for retry. Timeout: configurable timeout with fallback provider. Show user-friendly error toasts.",
+      "acceptanceCriteria": [
+        "TDD: Write test that 429 response triggers retry with exponential backoff",
+        "TDD: Write test that max retries exceeded returns error to user with suggestion",
+        "TDD: Write test that 401 response shows 'Invalid API key' message without saving",
+        "TDD: Write test that network error queues operation for retry",
+        "TDD: Write test that timeout falls back to configured fallback provider",
+        "TDD: Refactor retry logic into a shared AI call wrapper",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "Edge Cases 5, 6"
+    },
+    {
+      "id": "edge-003",
+      "phase": "Edge Cases",
+      "title": "Handle database corruption and offline mode",
+      "description": "Edge Cases 10, 11: Implement SQLite health check on startup. Detect corruption via pragma integrity_check. Offer recovery: recreate from backup or start fresh. Offline mode: allow all non-AI operations, queue AI operations, show offline indicator. Reconnect automatically.",
+      "acceptanceCriteria": [
+        "TDD: Write test that corrupted database is detected on startup",
+        "TDD: Write test that integrity check returns appropriate status",
+        "TDD: Write test that non-AI operations work without internet",
+        "TDD: Write test that AI operations are queued and retried on reconnect",
+        "TDD: Write test that offline indicator shows in UI when disconnected",
+        "TDD: Refactor database health check into startup initialization flow",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "Edge Cases 10, 11"
+    },
+    {
+      "id": "edge-004",
+      "phase": "Edge Cases",
+      "title": "Handle task deletion with dependents and ID collisions",
+      "description": "Edge Cases 4, 12, 13: When deleting a task that others depend on, warn user and offer to auto-fix dependencies (remove the dependency edges). When copying tags where task IDs already exist, remap IDs sequentially. When bulk status changes have cross-dependencies, resolve in topological order.",
+      "acceptanceCriteria": [
+        "TDD: Write test that deleting a task with dependents shows warning with dependency list",
+        "TDD: Write test that auto-fix removes dependency edges to deleted task",
+        "TDD: Write test that tag copy with ID collision remaps to new sequential IDs",
+        "TDD: Write test that bulk status change resolves cross-dependencies in correct order",
+        "TDD: Write test that remapped IDs preserve all dependency relationships",
+        "TDD: Refactor topological sort into shared graph utility",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "Edge Cases 4, 12, 13"
+    },
+    {
+      "id": "edge-005",
+      "phase": "Edge Cases",
+      "title": "Handle Unicode, metadata limits, and subtask depth",
+      "description": "Edge Cases 9, 14, 15: Ensure all text fields handle Unicode correctly (PRD input, task titles, descriptions). Enforce 10KB limit on metadata field. Prevent subtask nesting beyond 2 levels (task → subtask only). Show clear error for limit violations.",
+      "acceptanceCriteria": [
+        "TDD: Write test that Unicode PRD text is stored and retrieved correctly",
+        "TDD: Write test that Unicode task titles display correctly in all views",
+        "TDD: Write test that metadata over 10KB is rejected with error message",
+        "TDD: Write test that creating a subtask of a subtask is rejected",
+        "TDD: Write test that PRD with emoji and special characters parses correctly",
+        "TDD: Refactor validation into shared field validation utilities",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "Edge Cases 9, 14, 15"
+    },
+    {
+      "id": "integ-001",
+      "phase": "Integration",
+      "title": "End-to-end workflow: PRD to completed tasks",
+      "description": "Integration test covering the full workflow: create project → paste PRD → parse → view tasks on board → analyze complexity → expand complex tasks → manage dependencies → use tags → next task recommendations → update statuses → export results.",
+      "acceptanceCriteria": [
+        "TDD: Write E2E test that creates a project and pastes a sample PRD",
+        "TDD: Write E2E test that parsing generates tasks with dependencies",
+        "TDD: Write E2E test that complexity analysis scores tasks correctly",
+        "TDD: Write E2E test that expanding a task creates subtasks",
+        "TDD: Write E2E test that completing tasks in dependency order works correctly",
+        "TDD: Write E2E test that export produces valid output",
+        "TDD: Refactor E2E test helpers into a shared test utility",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-1 through FR-12"
+    },
+    {
+      "id": "integ-002",
+      "phase": "Integration",
+      "title": "Responsive design and accessibility audit",
+      "description": "Verify the entire application renders correctly at mobile (320px), tablet (768px), and desktop (1280px) viewports. All interactive elements have focus indicators. All images have alt text. Color contrast meets WCAG 2.1 AA. Keyboard navigation works for all features. Screen reader announces state changes.",
+      "acceptanceCriteria": [
+        "TDD: Write test that all pages render correctly at 320px viewport",
+        "TDD: Write test that all pages render correctly at 768px viewport",
+        "TDD: Write test that all interactive elements have visible focus indicators",
+        "TDD: Write test that keyboard navigation reaches all interactive elements",
+        "TDD: Write test that OKLCH color contrast ratios meet WCAG 2.1 AA (4.5:1 for text)",
+        "TDD: Refactor responsive styles to use consistent breakpoint tokens",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 1,
+      "status": "pending",
+      "mapsTo": "FR-12, Design System"
+    },
+    {
+      "id": "integ-003",
+      "phase": "Integration",
+      "title": "Performance optimization and final polish",
+      "description": "Optimize database queries with proper indexes. Implement optimistic UI updates for status changes. Add loading skeletons for all data-fetching views. Ensure AI operations use streaming where possible. Verify all Glacier animations respect prefers-reduced-motion.",
+      "acceptanceCriteria": [
+        "TDD: Write test that task listing query completes in < 100ms for 500 tasks",
+        "TDD: Write test that optimistic status update shows immediately in UI",
+        "TDD: Write test that loading skeletons display before data loads",
+        "TDD: Write test that prefers-reduced-motion disables all animations",
+        "TDD: Write test that database indexes exist on frequently queried columns",
+        "TDD: Refactor slow queries identified by performance tests",
+        "Task Logging: .specs/task-monster/tasks-log.json -> task_id | title | summary | is_working | timestamp | notes | decisions_made",
+        "Code Review: Use section -> 2. Code Review (Karpathy Guidelines) in .agents/skills/te9-spec/SKILL.md",
+        "Update Docs: Use section -> 3. Documentation Updates in .agents/skills/te9-spec/SKILL.md"
+      ],
+      "priority": 2,
+      "status": "pending",
+      "mapsTo": "FR-12, Performance"
+    }
+  ],
+  "tddWorkflow": {
+    "enforced": true,
+    "cycle": "RED-GREEN-REFACTOR",
+    "rules": [
+      "Write test first (RED) - test must fail",
+      "Write minimal code to pass (GREEN) - no optimization",
+      "Refactor only after test passes (REFACTOR) - maintain quality",
+      "All tasks must follow TDD cycle as acceptance criteria"
+    ]
+  },
+  "taskCompletionChecklist": {
+    "taskLogging": "Write summary to .specs/task-monster/tasks-log.json with: task_id, title, summary, is_working, timestamp, notes, decisions_made",
+    "codeReview": "Review against Karpathy Guidelines: Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution",
+    "documentationUpdates": "Update docs if: new functionality added, API surface changed, configuration options modified, usage patterns affected"
+  }
+}

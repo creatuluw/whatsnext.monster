@@ -1,0 +1,9 @@
+node_modules
+.svelte-kit
+build
+.whatsnext.monster
+*.local
+.env
+.env.*
+!.env.example
+nul
