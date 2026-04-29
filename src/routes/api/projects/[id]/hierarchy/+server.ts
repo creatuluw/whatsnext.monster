@@ -1,13 +1,26 @@
 import { db } from "$lib/server/db";
-import { specs, tasks } from "$lib/server/db/schema";
+import { specs, tasks, projectInfo } from "$lib/server/db/schema";
 import { eq } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ params }) => {
-  const projectId = Number(params.id);
+	const projectId = Number(params.id);
 
-  const allSpecs = db
+	const infoRows = db.select().from(projectInfo).where(eq(projectInfo.projectId, projectId)).all();
+	const projectInfoData = infoRows.length > 0 ? {
+		id: infoRows[0].id,
+		vision: infoRows[0].vision || "",
+		targetUsers: infoRows[0].targetUsers || "",
+		problemStatement: infoRows[0].problemStatement || "",
+		keyBenefits: infoRows[0].keyBenefits || "",
+		techStack: infoRows[0].techStack || "",
+		successMetrics: infoRows[0].successMetrics || "",
+		competitors: infoRows[0].competitors || "",
+		constraints: infoRows[0].constraints || "",
+	} : null;
+
+	const allSpecs = db
     .select()
     .from(specs)
     .where(eq(specs.projectId, projectId))
@@ -131,5 +144,5 @@ export const GET: RequestHandler = async ({ params }) => {
     });
   }
 
-  return json(tree);
+  return json({ projectInfo: projectInfoData, tree });
 };

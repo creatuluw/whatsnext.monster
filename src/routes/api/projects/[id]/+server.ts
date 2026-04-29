@@ -11,6 +11,7 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
+import { afterProjectUpdate, afterProjectDelete } from "$lib/server/sync/hooks";
 
 export const GET: RequestHandler = async ({ params }) => {
   const id = Number(params.id);
@@ -65,6 +66,9 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
     .run();
 
   const updated = db.select().from(projects).where(eq(projects.id, id)).get();
+
+  afterProjectUpdate(id);
+
   return json(updated);
 };
 
@@ -85,6 +89,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
   db.delete(tasks).where(eq(tasks.projectId, id)).run();
   db.delete(tags).where(eq(tags.projectId, id)).run();
   db.delete(projects).where(eq(projects.id, id)).run();
+
+  afterProjectDelete(id);
 
   return json({ success: true });
 };

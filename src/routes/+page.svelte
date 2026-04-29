@@ -15,6 +15,9 @@
 	let folderName = $state('');
 	let folderError = $state('');
 	let creating = $state(false);
+	let folderPath = $state('');
+	let folderPathValid: boolean | null = $state(null);
+	let folderPathHint = $state('');
 
 	$effect(() => {
 		loadProjects();
@@ -36,10 +39,34 @@
 			if (!newName.trim()) {
 				newName = handle.name;
 			}
+			if (!folderPath.trim()) {
+				folderPath = handle.name;
+			}
 		} catch (e: any) {
 			if (e.name !== 'AbortError') {
 				folderError = 'Could not access folder. Please try again.';
 			}
+		}
+	}
+
+	async function validateFolderPath() {
+		if (!folderPath.trim()) {
+			folderPathValid = null;
+			folderPathHint = '';
+			return;
+		}
+		try {
+			const res = await fetch('/api/validate-path', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ path: folderPath.trim() })
+			});
+			const data = await res.json();
+			folderPathValid = data.valid;
+			folderPathHint = data.valid ? '' : data.reason;
+		} catch {
+			folderPathValid = false;
+			folderPathHint = 'Could not validate path';
 		}
 	}
 
@@ -49,6 +76,9 @@
 		folderHandle = null;
 		folderName = '';
 		folderError = '';
+		folderPath = '';
+		folderPathValid = null;
+		folderPathHint = '';
 		creating = false;
 		showModal = false;
 	}
@@ -56,16 +86,23 @@
 	async function createProject() {
 		if (!folderName.trim()) return;
 		if (!newName.trim()) return;
+		if (!folderPath.trim()) return;
 		creating = true;
 		folderError = '';
 		try {
+			await validateFolderPath();
+			if (folderPathValid === false) {
+				folderError = 'The folder path does not exist on disk. Please enter a valid absolute path.';
+				creating = false;
+				return;
+			}
 			if (folderHandle) {
 				await folderHandle.getDirectoryHandle('.whatsnext.monster', { create: true });
 			}
 			await fetch('/api/projects', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ name: newName, description: newDesc, folderPath: folderName })
+				body: JSON.stringify({ name: newName, description: newDesc, folderPath: folderPath.trim() })
 			});
 			resetModal();
 			await loadProjects();
@@ -147,6 +184,15 @@
 			</div>
 			<Input label="Project Name" placeholder="My Project" bind:value={newName} id="project-name" hint="Pre-filled from folder name — edit to customize" />
 			<Input label="Description" placeholder="Optional description" bind:value={newDesc} id="project-desc" />
+			<Input
+				label="Absolute Folder Path"
+				placeholder="e.g. C:\Users\me\projects\my-app or /home/me/projects/my-app"
+				bind:value={folderPath}
+				id="folder-path"
+				hint={folderPathValid === false ? folderPathHint : folderPathValid === true ? 'Path verified' : 'The full path to this folder on disk, used for codebase analysis and file sync'}
+				onchange={validateFolderPath}
+				oninput={() => { folderPathValid = null; folderPathHint = ''; }}
+			/>
 			{#if folderError}
 				<span class="folder-error">{folderError}</span>
 			{/if}

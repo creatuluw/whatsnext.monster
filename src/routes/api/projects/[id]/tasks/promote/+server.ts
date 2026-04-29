@@ -3,6 +3,7 @@ import { tasks } from "$lib/server/db/schema";
 import { eq, and } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
+import { afterBulkStatusChange } from "$lib/server/sync/hooks";
 
 export const PATCH: RequestHandler = async ({ params, request }) => {
   const projectId = Number(params.id);
@@ -31,6 +32,8 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
       .run();
     promoted.push(tid);
   }
+
+  afterBulkStatusChange(projectId, promoted);
 
   return json({ promoted, count: promoted.length });
 };

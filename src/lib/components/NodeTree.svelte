@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { ChevronRight, FileText, Layers, CheckSquare, Plus } from 'lucide-svelte';
+	import { ChevronRight, FileText, Layers, CheckSquare, Plus, Info, CircleDot, SquarePen } from 'lucide-svelte';
 
 	interface TreeNode {
 		id: number;
-		type: 'prd' | 'feature' | 'task';
+		type: 'project-info' | 'prd' | 'feature' | 'task';
 		title: string;
 		description?: string;
 		status?: string;
@@ -15,15 +15,19 @@
 
 	interface Props {
 		tree: TreeNode[];
+		projectInfo?: any;
 		onnavigate?: (type: string, id: number) => void;
 		onadd?: (parentId: number, parentType: string) => void;
 		onaddroot?: (type: 'prd' | 'feature') => void;
+		onprojectinfo?: () => void;
 		projectId: number;
 	}
 
-	let { tree, onnavigate, onadd, onaddroot, projectId }: Props = $props();
+	let { tree, projectInfo, onnavigate, onadd, onaddroot, onprojectinfo, projectId }: Props = $props();
 
 	let expanded = $state<Set<string>>(new Set());
+
+	let hasProjectInfo = $derived(!!(projectInfo?.vision || projectInfo?.problemStatement || projectInfo?.targetUsers || projectInfo?.keyBenefits || projectInfo?.techStack || projectInfo?.successMetrics));
 
 	function toggle(key: string) {
 		const next = new Set(expanded);
@@ -37,6 +41,7 @@
 	}
 
 	const typeConfig: Record<string, { icon: any; label: string; color: string }> = {
+		'project-info': { icon: CircleDot, label: 'Project Info', color: 'oklch(0.65 0.18 55)' },
 		prd: { icon: FileText, label: 'PRD', color: 'var(--color-spec-prd)' },
 		feature: { icon: Layers, label: 'Feature', color: 'var(--color-spec-feature)' },
 		task: { icon: CheckSquare, label: 'Task', color: 'var(--color-spec-task)' },
@@ -56,16 +61,40 @@
 </script>
 
 <div class="ntree">
-	{#if tree.length === 0}
+	{#if hasProjectInfo}
+		<div class="ntree-master">
+			<button class="ntree-node ntree-node-master" onclick={() => { if (onnavigate) onnavigate('project-info', projectInfo.id || 0); }}>
+				<svelte:component this={typeConfig['project-info'].icon} size={14} class="node-type-icon" style="color: {typeConfig['project-info'].color}" />
+				<span class="node-label">Project Info</span>
+				{#if projectInfo.problemStatement}
+					<span class="node-desc-preview">{projectInfo.problemStatement}</span>
+				{/if}
+				{#if onnavigate}
+					<button class="node-action node-action-edit" onclick={(e) => { e.stopPropagation(); onnavigate('project-info', projectInfo.id || 0); }} title="Edit project info">
+						<SquarePen size={12} />
+					</button>
+				{/if}
+			</button>
+		</div>
+	{/if}
+
+	{#if tree.length === 0 && !hasProjectInfo}
 		<div class="ntree-empty">
 			<p>No specs or tasks yet</p>
+			{#if onprojectinfo}
+				<button class="ntree-add-root ntree-add-project-info" onclick={onprojectinfo}>
+					<Info size={14} />
+					<span>Add Project Info</span>
+				</button>
+			{/if}
+		</div>
+	{:else if tree.length === 0 && hasProjectInfo}
+		<div class="ntree-empty ntree-empty-subtle">
 			{#if onaddroot}
-				<div class="ntree-empty-actions">
-					<button class="ntree-add-root" onclick={() => onaddroot('prd')}>
-						<Plus size={14} />
-						<span>Add PRD</span>
-					</button>
-				</div>
+				<button class="ntree-add-root" onclick={() => onaddroot('prd')}>
+					<Plus size={14} />
+					<span>Add PRD</span>
+				</button>
 			{/if}
 		</div>
 	{:else}
@@ -158,14 +187,6 @@
 					{/if}
 				</li>
 			{/each}
-			{#if onaddroot}
-				<li class="ntree-last ntree-add-item">
-					<button class="ntree-add" onclick={() => onaddroot('prd')} title="Add PRD">
-						<Plus size={14} />
-						<span>Add PRD</span>
-					</button>
-				</li>
-			{/if}
 		</ol>
 	{/if}
 </div>
@@ -173,6 +194,36 @@
 <style>
 	.ntree {
 		padding: var(--space-4) 0;
+	}
+
+	.ntree-master {
+		margin-bottom: var(--space-2);
+	}
+
+	.ntree-node-master {
+		background: oklch(0.97 0.012 55);
+		border-color: oklch(0.82 0.06 55);
+		padding: var(--space-3) var(--space-3);
+	}
+
+	.ntree-node-master:hover {
+		background: oklch(0.95 0.02 55);
+		border-color: oklch(0.72 0.12 55);
+	}
+
+	.node-desc-preview {
+		font-family: var(--font-body);
+		font-size: 11px;
+		color: var(--color-text-tertiary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		max-width: 200px;
+		flex-shrink: 1;
+	}
+
+	.ntree-empty-subtle {
+		padding: var(--space-4);
 	}
 
 	.ntree-empty {
@@ -396,29 +447,56 @@
 		border: 1px solid oklch(0.68 0.14 160 / 0.3);
 	}
 
-	.ntree-add {
+	.ntree-add,
+	.ntree-add-root {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-		background: none;
-		border: 1px dashed var(--color-border);
-		border-radius: var(--radius-xs);
-		padding: var(--space-2) var(--space-3);
-		cursor: pointer;
-		font-family: var(--font-body);
+		padding: var(--space-2) var(--space-4);
+		font-family: var(--font-display);
 		font-size: var(--text-xs);
-		color: var(--color-text-tertiary);
-		transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
-	}
-	.ntree-add:hover {
-		border-color: var(--color-border-strong);
-		background: var(--color-surface-raised);
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		line-height: 1.4;
+		cursor: pointer;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-xs);
+		background: transparent;
 		color: var(--color-text-secondary);
+		transition: transform var(--duration-fast) var(--ease-out-expo),
+			background var(--duration-fast) ease,
+			color var(--duration-fast) ease,
+			border-color var(--duration-fast) ease;
+	}
+	.ntree-add:hover,
+	.ntree-add-root:hover {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+		background: var(--color-accent-muted);
+	}
+	.ntree-add:focus-visible,
+	.ntree-add-root:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+	.ntree-add:active,
+	.ntree-add-root:active {
+		transform: scale(0.97);
+	}
+	.ntree-add-project-info {
+		background: var(--color-accent);
+		color: var(--color-text-on-accent);
+		border-color: var(--color-accent);
+	}
+	.ntree-add-project-info:hover {
+		background: var(--color-accent-dark);
+		border-color: var(--color-accent-dark);
+		color: var(--color-text-on-accent);
 	}
 	.ntree-add-item::before,
 	.ntree-add-item::after {
 		border-left-style: dashed !important;
-		border-bottom-style: dashed !important;
 	}
 
 	.ntree-empty-actions {

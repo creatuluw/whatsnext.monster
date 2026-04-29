@@ -5,7 +5,7 @@ import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { completeWithFallback } from "$lib/server/ai/factory";
 import { buildTaskExpansionPrompt } from "$lib/server/ai/prompts";
-import { writeTaskMarkdown } from "$lib/server/utils/spec-writer";
+import { afterExpand } from "$lib/server/sync/hooks";
 
 export const POST: RequestHandler = async ({ params, request }) => {
   const projectId = Number(params.id);
@@ -57,12 +57,12 @@ export const POST: RequestHandler = async ({ params, request }) => {
       }
     }
 
-    const prompt = buildTaskExpansionPrompt(
-      task.title,
-      task.description,
-      task.details,
-      report.recommendedSubtasks || 3,
-    );
+      const prompt = buildTaskExpansionPrompt(
+        task.title,
+        task.description ?? '',
+        task.details ?? '',
+        report.recommendedSubtasks || 3,
+      );
 
     try {
       const result = await completeWithFallback(projectId, prompt);
@@ -102,7 +102,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
             updatedAt: now,
           })
           .run();
-        writeTaskMarkdown(Number(insResult.lastInsertRowid));
+        afterExpand(Number(insResult.lastInsertRowid), task.id);
       }
       expanded++;
     } catch (e: any) {

@@ -25,7 +25,12 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
 	const results: any[] = [];
 	for (const task of parentTasks) {
-		const prompt = buildComplexityAnalysisPrompt(task.title, task.description, task.details, task.testStrategy);
+		const prompt = buildComplexityAnalysisPrompt(
+			task.title,
+			task.description ?? '',
+			task.details ?? '',
+			task.testStrategy ?? ''
+		);
 		try {
 			const result = await completeWithFallback(projectId, prompt);
 			const cleaned = result.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();

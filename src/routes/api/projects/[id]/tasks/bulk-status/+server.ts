@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { topologicalSort } from '$lib/server/utils/graph';
+import { afterBulkStatusChange } from '$lib/server/sync/hooks';
 
 export const PATCH: RequestHandler = async ({ params, request }) => {
 	const projectId = Number(params.id);
@@ -41,6 +42,8 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 			}
 		}
 	}
+
+	afterBulkStatusChange(projectId, sortedIds);
 
 	return json({ success: true, updatedCount: sortedIds.length });
 };

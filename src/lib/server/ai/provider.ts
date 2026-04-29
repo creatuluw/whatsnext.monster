@@ -2,6 +2,7 @@ import type { AICompletionRequest, AICompletionResponse } from '$lib/types';
 
 export interface AIProvider {
 	complete(request: AICompletionRequest): Promise<AICompletionResponse>;
+	streamComplete?(request: AICompletionRequest): ReadableStream<Uint8Array>;
 	validateKey(): Promise<boolean>;
 	name: string;
 	model: string;
@@ -9,7 +10,7 @@ export interface AIProvider {
 
 export abstract class BaseAIProvider implements AIProvider {
 	abstract name: string;
-	abstract model: string;
+	model: string = '';
 	protected apiKey: string;
 	protected maxRetries = 3;
 	protected baseDelay = 1000;

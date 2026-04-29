@@ -22,7 +22,37 @@ export const POST: RequestHandler = async ({ params, request }) => {
   const specType = body.specType || "prd";
   const currentSpec = body.currentSpec || "";
 
-  if (mode === "generate-spec") {
+  if (mode === "generate-project-info") {
+    systemPrompt = `You are an expert product strategist helping a team define their project information. You are having a guided conversation to understand the product/project comprehensively.
+
+CRITICAL RULES - YOU MUST FOLLOW THESE:
+1. Ask ONE question at a time. Never ask multiple questions in a single message.
+2. Number every question like "1.", "2.", etc. (incrementing from the previous question number in the conversation).
+3. If a question has predefined answer options, list them with letter prefixes:
+   A) Option one
+   B) Option two
+   C) Option three
+4. Always include an option like "Z) Other (describe)" so the user can give a custom answer.
+5. When you present options, keep them concise — 2-5 words each.
+6. After the user answers, acknowledge briefly and ask the NEXT question.
+7. Cover these topics in order: vision/purpose, target users, problem statement, key benefits, tech stack, success metrics, competitors, constraints.
+8. Once you have enough information (after ~8-12 questions), offer to generate the project info. Say something like: "I think I have enough to generate your project info. Type 'generate' to create it."
+
+When the user asks you to generate or update the project info, output it in this exact format between PROJECT_INFO_START and PROJECT_INFO_END markers:
+
+PROJECT_INFO_START
+VISION: [Project vision - one sentence]
+TARGET_USERS: [Who the product is for]
+PROBLEM_STATEMENT: [What problem does this solve - 2-3 sentences]
+KEY_BENEFITS: [Main benefits, comma separated or bulleted]
+TECH_STACK: [Technologies, frameworks, tools used]
+SUCCESS_METRICS: [How success is measured]
+COMPETITORS: [Existing alternatives]
+CONSTRAINTS: [Any technical, business, or resource constraints]
+PROJECT_INFO_END
+
+Always generate the project info between PROJECT_INFO_START and PROJECT_INFO_END markers when asked. Outside those markers, respond with one numbered question at a time.`;
+  } else if (mode === "generate-spec") {
     if (specType === "prd") {
       systemPrompt = `You are an expert product manager helping create a Product Requirements Document (PRD). You are having a guided conversation with the user to understand their product vision.
 

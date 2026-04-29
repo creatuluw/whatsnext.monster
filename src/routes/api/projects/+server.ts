@@ -4,8 +4,7 @@ import { validateProjectName } from "$lib/server/utils/validation";
 import { eq, sql } from "drizzle-orm";
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { afterProjectCreate } from "$lib/server/sync/hooks";
 
 export const GET: RequestHandler = async () => {
   const allProjects = db.select().from(projects).all();
@@ -58,13 +57,6 @@ export const POST: RequestHandler = async ({ request }) => {
 
   const projectId = Number(result.lastInsertRowid);
 
-  const specsDir = join(
-    folderPath || process.cwd(),
-    ".whatsnext.monster",
-    "specs",
-  );
-  mkdirSync(specsDir, { recursive: true });
-
   db.insert(tags)
     .values({
       projectId,
@@ -78,5 +70,8 @@ export const POST: RequestHandler = async ({ request }) => {
     .from(projects)
     .where(eq(projects.id, projectId))
     .get();
+
+  afterProjectCreate(projectId);
+
   return json({ ...project, taskCount: 0, progress: 0 }, { status: 201 });
 };

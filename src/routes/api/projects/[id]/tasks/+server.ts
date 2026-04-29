@@ -4,7 +4,9 @@ import { eq, and, sql } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import {
-  writeTaskMarkdown,
+  afterTaskCreate,
+} from "$lib/server/sync/hooks";
+import {
   ensureParentSpecForTask,
 } from "$lib/server/utils/spec-writer";
 
@@ -132,7 +134,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
   const task = db.select().from(tasks).where(eq(tasks.id, taskId)).get();
 
-  writeTaskMarkdown(taskId);
+  afterTaskCreate(taskId);
 
   return json(task, { status: 201 });
 };

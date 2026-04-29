@@ -76,7 +76,7 @@
 				<li>
 					{#if i < crumbs.length - 1}
 						<a href={crumb.href}>{crumb.label}</a>
-						<ChevronRight size={12} class="separator" />
+						<ChevronRight size={10} class="separator" />
 					{:else}
 						<span class="breadcrumb-current">{crumb.label}</span>
 					{/if}
@@ -107,7 +107,7 @@
 	}
 
 	.breadcrumb a {
-		font-family: var(--font-display);
+		font-family: var(--font-mono);
 		font-size: 0.6rem;
 		font-weight: 500;
 		letter-spacing: 0.03em;
@@ -124,16 +124,16 @@
 
 	.separator {
 		color: var(--color-text-tertiary);
-		margin: 0 var(--space-1);
+		margin: 0 var(--space-2);
 		flex-shrink: 0;
 	}
 
 	.breadcrumb-current {
-		font-family: var(--font-display);
+		font-family: var(--font-mono);
 		font-size: 0.6rem;
-		font-weight: 600;
+		font-weight: 500;
 		letter-spacing: 0.03em;
-		color: var(--color-text);
+		color: var(--color-accent);
 		white-space: nowrap;
 	}
 </style>

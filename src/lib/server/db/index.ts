@@ -106,6 +106,22 @@ export function initDatabase() {
 		);
 		CREATE INDEX IF NOT EXISTS specs_project_id_idx ON specs(project_id);
 		CREATE INDEX IF NOT EXISTS specs_type_idx ON specs(type);
+
+		CREATE TABLE IF NOT EXISTS project_info (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+			vision TEXT DEFAULT '',
+			target_users TEXT DEFAULT '',
+			problem_statement TEXT DEFAULT '',
+			key_benefits TEXT DEFAULT '',
+			tech_stack TEXT DEFAULT '',
+			success_metrics TEXT DEFAULT '',
+			competitors TEXT DEFAULT '',
+			constraints TEXT DEFAULT '',
+			created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+			updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+		);
+		CREATE INDEX IF NOT EXISTS project_info_project_id_idx ON project_info(project_id);
 	`);
 
   const existing = sqlite.prepare("PRAGMA table_info(projects)").all() as {

@@ -9,7 +9,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { completeWithFallback } from "$lib/server/ai/factory";
-import { writeTaskMarkdown } from "$lib/server/utils/spec-writer";
+import { afterBreakdown } from "$lib/server/sync/hooks";
 
 export const POST: RequestHandler = async ({ params, request }) => {
   const projectId = Number(params.id);
@@ -137,14 +137,12 @@ CRITICAL: Order tasks by dependency - tasks with no dependencies first, then tas
     }
   }
 
-  for (const t of createdTasks) {
-    writeTaskMarkdown(t.id);
-  }
-
   db.update(specs)
     .set({ status: "broken-down", updatedAt: now })
     .where(eq(specs.id, specId))
     .run();
+
+  afterBreakdown(specId);
 
   return json({ tasks: createdTasks, count: createdTasks.length });
 };

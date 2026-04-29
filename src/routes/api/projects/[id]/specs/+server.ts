@@ -4,7 +4,9 @@ import { eq, and } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import {
-  writeSpecMarkdown,
+  afterSpecCreate,
+} from "$lib/server/sync/hooks";
+import {
   ensureParentSpecForFeature,
 } from "$lib/server/utils/spec-writer";
 
@@ -58,7 +60,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
   const specId = Number(result.lastInsertRowid);
   const spec = db.select().from(specs).where(eq(specs.id, specId)).get();
 
-  writeSpecMarkdown(specId);
+  afterSpecCreate(specId);
 
   return json(spec, { status: 201 });
 };

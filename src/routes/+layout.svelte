@@ -12,8 +12,8 @@
 
 	let headerHeight = $state('49px');
 
-	function updateHeaderHeight() {
-		const nav = document.querySelector('.nav');
+		function updateHeaderHeight() {
+		const nav = document.querySelector('.nav') as HTMLElement | null;
 		if (nav) {
 			headerHeight = nav.offsetHeight + 'px';
 		}

@@ -3,7 +3,7 @@ import { specs } from "$lib/server/db/schema";
 import { eq, and } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import { writeSpecMarkdown } from "$lib/server/utils/spec-writer";
+import { afterSpecUpdate, afterSpecDelete } from "$lib/server/sync/hooks";
 
 export const GET: RequestHandler = async ({ params }) => {
   const specId = Number(params.specId);
@@ -46,7 +46,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
   db.update(specs).set(updates).where(eq(specs.id, specId)).run();
   const updated = db.select().from(specs).where(eq(specs.id, specId)).get();
 
-  writeSpecMarkdown(specId);
+  afterSpecUpdate(specId);
 
   return json(updated);
 };
@@ -61,6 +61,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
     .where(and(eq(specs.id, specId), eq(specs.projectId, projectId)))
     .get();
   if (!spec) throw error(404, "Spec not found");
+
+  afterSpecDelete(specId);
 
   db.delete(specs).where(eq(specs.id, specId)).run();
   return json({ success: true });

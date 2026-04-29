@@ -15,7 +15,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "prettier --check . && eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "filetree:generate": "npx tsx scripts/generate-filetree.ts",
+    "codegraph:generate": "npx tsx scripts/generate-codegraph.ts",
+    "codegraph:validate": "npx tsx -e \"import { validateGraph } from './src/lib/server/ontology/graph.js'; import { CODEGRAPH_SCHEMA } from './src/lib/server/ontology/schema.js'; const errors = validateGraph('.whatsnext/codegraph/graph.jsonl', CODEGRAPH_SCHEMA); if (errors.length) { errors.forEach(e => console.log(e.entityId + ': ' + e.message)); process.exit(1); } else { console.log('Graph is valid.'); }\""
   },
   "devDependencies": {
     "@sveltejs/adapter-auto": "^4.0.0",
@@ -24,6 +27,7 @@
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.0.0",
+    "@types/three": "^0.184.0",
     "drizzle-kit": "^0.30.0",
     "eslint": "^9.0.0",
     "prettier": "^3.0.0",
@@ -38,8 +42,10 @@
     "better-sqlite3": "^11.0.0",
     "dotenv": "^16.4.0",
     "drizzle-orm": "^0.38.0",
+    "eventsource": "^4.1.0",
     "lucide-svelte": "^1.0.1",
-    "marked": "^15.0.0"
+    "marked": "^15.0.0",
+    "three": "^0.184.0"
   },
   "type": "module"
 }

@@ -44,7 +44,7 @@ export async function getProviderForProject(
 ): Promise<AIProvider | null> {
 	const { db } = await import('../db');
 	const { aiProviderConfig } = await import('../db/schema');
-	const { eq, and } = await import('drizzle-orm');
+	const { eq, and, sql } = await import('drizzle-orm');
 
 	let config;
 	if (projectId) {
@@ -55,7 +55,7 @@ export async function getProviderForProject(
 
 	if (!config) {
 		config = db.select().from(aiProviderConfig)
-			.where(and(eq(aiProviderConfig.projectId, null), eq(aiProviderConfig.role, role)))
+			.where(and(sql`${aiProviderConfig.projectId} IS NULL`, eq(aiProviderConfig.role, role)))
 			.get();
 	}
 
@@ -74,34 +74,119 @@ async function tryOpenCode(): Promise<AIProvider | null> {
 	}
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+		promise.then(
+			(v) => { clearTimeout(timer); resolve(v); },
+			(e) => { clearTimeout(timer); reject(e); }
+		);
+	});
+}
+
 export async function completeWithFallback(
 	projectId: number | null,
 	prompt: string,
 	maxTokens?: number
 ): Promise<string> {
+	const providerTimeout = 45000;
+
 	const mainProvider = await getProviderForProject(projectId, 'main');
 	if (mainProvider) {
 		try {
-			const result = await mainProvider.complete({ prompt, maxTokens });
+			const result = await withTimeout(
+				mainProvider.complete({ prompt, maxTokens }),
+				providerTimeout,
+				'Main AI provider'
+			);
 			return result.text;
-		} catch {}
+		} catch (e: any) {
+			console.warn(`[ai] Main provider failed: ${e.message}`);
+		}
 	}
 
 	const fallbackProvider = await getProviderForProject(projectId, 'fallback');
 	if (fallbackProvider) {
 		try {
-			const result = await fallbackProvider.complete({ prompt, maxTokens });
+			const result = await withTimeout(
+				fallbackProvider.complete({ prompt, maxTokens }),
+				providerTimeout,
+				'Fallback AI provider'
+			);
 			return result.text;
-		} catch {}
+		} catch (e: any) {
+			console.warn(`[ai] Fallback provider failed: ${e.message}`);
+		}
 	}
 
 	const opencodeProvider = await tryOpenCode();
 	if (opencodeProvider) {
-		const result = await opencodeProvider.complete({ prompt, maxTokens });
-		return result.text;
+		try {
+			const result = await withTimeout(
+				opencodeProvider.complete({ prompt, maxTokens }),
+				providerTimeout,
+				'OpenCode'
+			);
+			return result.text;
+		} catch (e: any) {
+			console.warn(`[ai] OpenCode provider failed: ${e.message}`);
+		}
 	}
 
 	throw new Error(
 		'No AI provider configured. Configure one in Settings, or start OpenCode with: opencode serve'
 	);
+}
+
+export async function streamWithFallback(
+	projectId: number | null,
+	prompt: string,
+	maxTokens?: number
+): Promise<ReadableStream<Uint8Array>> {
+	const encoder = new TextEncoder();
+
+	const fullText = await completeWithFallback(projectId, prompt, maxTokens);
+	return new ReadableStream({
+		async start(controller) {
+			const chunkSize = 3;
+			for (let i = 0; i < fullText.length; i += chunkSize) {
+				controller.enqueue(encoder.encode(fullText.slice(i, i + chunkSize)));
+				await new Promise((r) => setTimeout(r, 6));
+			}
+			controller.close();
+		},
+	});
+}
+
+export async function streamWithRealFallback(
+	projectId: number | null,
+	prompt: string,
+	maxTokens?: number
+): Promise<ReadableStream<Uint8Array>> {
+	const opencodeProvider = await tryOpenCode();
+	if (opencodeProvider?.streamComplete) {
+		console.log(`[ai] Using OpenCode real-time streaming`);
+		return opencodeProvider.streamComplete({ prompt, maxTokens });
+	}
+
+	const mainProvider = await getProviderForProject(projectId, 'main');
+	if (mainProvider?.streamComplete) {
+		console.log(`[ai] Using main provider real-time streaming`);
+		return mainProvider.streamComplete({ prompt, maxTokens });
+	}
+
+	console.log(`[ai] No real streaming available, falling back to completeWithFallback`);
+	const encoder = new TextEncoder();
+
+	const fullText = await completeWithFallback(projectId, prompt, maxTokens);
+	return new ReadableStream({
+		async start(controller) {
+			const chunkSize = 8;
+			for (let i = 0; i < fullText.length; i += chunkSize) {
+				controller.enqueue(encoder.encode(fullText.slice(i, i + chunkSize)));
+				await new Promise((r) => setTimeout(r, 4));
+			}
+			controller.close();
+		},
+	});
 }

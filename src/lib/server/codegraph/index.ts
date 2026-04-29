@@ -1,0 +1,1 @@
+export { analyzeCodebase, type AnalysisResult } from "./analyzer";

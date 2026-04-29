@@ -172,6 +172,33 @@ export const specs = sqliteTable(
   }),
 );
 
+export const projectInfo = sqliteTable(
+  "project_info",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    vision: text("vision").default(""),
+    targetUsers: text("target_users").default(""),
+    problemStatement: text("problem_statement").default(""),
+    keyBenefits: text("key_benefits").default(""),
+    techStack: text("tech_stack").default(""),
+    successMetrics: text("success_metrics").default(""),
+    competitors: text("competitors").default(""),
+    constraints: text("constraints").default(""),
+    createdAt: integer("created_at")
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at")
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    projectInfoIdx: index("project_info_project_id_idx").on(table.projectId),
+  }),
+);
+
 export const aiProviderConfig = sqliteTable("ai_provider_config", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   projectId: integer("project_id").references(() => projects.id, {

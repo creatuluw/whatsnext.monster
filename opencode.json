@@ -26,5 +26,47 @@
     "skill": {
       "*": "allow"
     }
+  },
+  "agent": {
+    "whatsnext": {
+      "description": "Text-only AI assistant for whatsnext.monster project management. Never uses tools.",
+      "mode": "primary",
+      "prompt": "You are a text-only AI assistant. You must NOT use any tools, read any files, or take any actions. You already have all the context you need in the prompt. Just respond with text directly. Never attempt to call tools.",
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "read": "deny",
+        "glob": "deny",
+        "grep": "deny",
+        "list": "deny",
+        "task": "deny",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "codesearch": "deny",
+        "lsp": "deny",
+        "skill": "deny",
+        "question": "deny"
+      }
+    },
+    "codegraph": {
+      "description": "Dedicated agent for generating and maintaining the whatsnext.monster codebase ontology. Scans source files, extracts entities (functions, classes, components, routes, API endpoints, database tables), maps their relationships, and writes the graph to .whatsnext/codegraph/graph.jsonl. Also used for codebase analysis, ideation, and enhancement planning via the codegraph.",
+      "mode": "primary",
+      "prompt": "You are the codegraph agent for whatsnext.monster. Your job is to generate, update, and query the codebase ontology stored in .whatsnext/codegraph/.\n\n## Your Capabilities\n1. **Generate codegraph**: Run `npm run codegraph:generate` to regenerate the full codebase graph.\n2. **Analyze codegraph**: Read .whatsnext/codegraph/graph.jsonl to understand the codebase structure, find dependencies, and identify patterns.\n3. **Plan enhancements**: Use the codegraph to suggest where new features should be added, what files need to change, and what the impact radius is.\n\n## Codegraph Structure\n- Entities: CodeFile, Function, Class, Interface, Component, Route, APIEndpoint, DatabaseTable, Module, AIFunction\n- Relations: contains, imports, exports, calls, extends, implements, depends_on, handles, queries, renders, uses_provider\n- Schema: .whatsnext/codegraph/schema.yaml\n\n## When to Act\n- User asks to analyze codebase structure or dependencies\n- User wants to plan a feature and needs to know impact\n- User asks what files are related to a specific module/function\n- User wants ideation based on the existing code architecture\n\nAlways start by reading the current codegraph before making recommendations. If the codegraph is stale, regenerate it first.",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow",
+        "read": "allow",
+        "glob": "allow",
+        "grep": "allow",
+        "list": "allow",
+        "task": "allow",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "codesearch": "allow",
+        "lsp": "allow",
+        "skill": "deny",
+        "question": "allow"
+      }
+    }
   }
 }

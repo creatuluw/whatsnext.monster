@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { detectAnyCycle } from '$lib/server/utils/graph';
+import { afterDependencyChange } from '$lib/server/sync/hooks';
 
 export const GET: RequestHandler = async ({ params, url }) => {
 	const projectId = Number(params.id);
@@ -85,10 +86,14 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	if (cycle) throw error(400, 'Adding this dependency would create a cycle');
 
 	db.insert(dependencies).values({ taskId, dependsOnTaskId }).run();
+
+	afterDependencyChange(projectId);
+
 	return json({ taskId, dependsOnTaskId }, { status: 201 });
 };
 
 export const DELETE: RequestHandler = async ({ params, request }) => {
+	const projectId = Number(params.id);
 	const body = await request.json();
 	const taskId = Number(body.taskId);
 	const dependsOnTaskId = Number(body.dependsOnTaskId);
@@ -96,6 +101,8 @@ export const DELETE: RequestHandler = async ({ params, request }) => {
 	db.delete(dependencies).where(
 		sql`${dependencies.taskId} = ${taskId} AND ${dependencies.dependsOnTaskId} = ${dependsOnTaskId}`
 	).run();
+
+	afterDependencyChange(projectId);
 
 	return json({ success: true });
 };

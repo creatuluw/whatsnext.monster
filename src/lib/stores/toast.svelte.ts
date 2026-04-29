@@ -12,15 +12,13 @@ export interface Toast {
 
 let nextId = 0;
 
-let toastList: Toast[] = $state([]);
+let toastList = $state<Toast[]>([]);
 
 export function getToasts() {
 	return toastList;
 }
 
-export const toasts = {
-	get value() { return toastList; }
-};
+export const toasts = $derived<Toast[]>(toastList);
 
 export function addToast(
 	title: string,

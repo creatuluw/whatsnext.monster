@@ -5,7 +5,10 @@ import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { VALID_TRANSITIONS, type TaskStatus } from "$lib/types";
 import {
-  writeTaskMarkdown,
+  afterTaskUpdate,
+  afterTaskDelete,
+} from "$lib/server/sync/hooks";
+import {
   ensureParentSpecForTask,
 } from "$lib/server/utils/spec-writer";
 
@@ -119,7 +122,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 
   const updated = db.select().from(tasks).where(eq(tasks.id, taskId)).get();
 
-  writeTaskMarkdown(taskId);
+  afterTaskUpdate(taskId);
 
   return json(updated);
 };
@@ -128,6 +131,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
   const taskId = Number(params.taskId);
   const task = db.select().from(tasks).where(eq(tasks.id, taskId)).get();
   if (!task) throw error(404, "Task not found");
+
+  afterTaskDelete(taskId, task.projectId);
 
   db.delete(dependencies).where(eq(dependencies.taskId, taskId)).run();
   db.delete(dependencies).where(eq(dependencies.dependsOnTaskId, taskId)).run();

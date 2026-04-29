@@ -7,3 +7,12 @@ build
 .env.*
 !.env.example
 nul
+.whatsnext/projects/
+.whatsnext/ontology.json
+.whatsnext/README.md
+.whatsnext/sync-status.json
+.whatsnext/codegraph/graph.jsonl
+
+*.db
+*.db-shm
+*.db-wal
