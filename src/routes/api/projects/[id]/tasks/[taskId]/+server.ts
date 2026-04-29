@@ -109,6 +109,9 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
           body.specId ? Number(body.specId) : null,
         ),
       }),
+      ...(body.featureId !== undefined && {
+        featureId: body.featureId ? Number(body.featureId) : null,
+      }),
       updatedAt: Math.floor(Date.now() / 1000),
     })
     .where(eq(tasks.id, taskId))

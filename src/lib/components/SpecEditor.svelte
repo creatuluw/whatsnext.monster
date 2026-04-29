@@ -1,14 +1,14 @@
 <script lang="ts">
 	import type { SpecType } from '$lib/types';
 	import LLMSidebar from './LLMSidebar.svelte';
-	import { X, FileText, Layers, CheckSquare } from 'lucide-svelte';
+	import { X, FileText, Layers, CheckSquare, Plus } from 'lucide-svelte';
 
 	interface Props {
 		open: boolean;
 		projectId: number;
 		specType: SpecType | 'task';
 		onclose: () => void;
-		onsave: (data: { title: string; description: string; content: string; type: SpecType | 'task'; priority: string }) => void;
+		onsave: (data: { title: string; description: string; content: string; type: SpecType | 'task'; priority: string; featureId?: number | null; parentId?: number | null }) => void;
 		tagId: number;
 	}
 
@@ -18,6 +18,16 @@
 	let description = $state('');
 	let content = $state('');
 	let priority = $state('medium');
+	let selectedFeatureId = $state<string>('');
+	let selectedPrdId = $state<string>('');
+
+	let features = $state<any[]>([]);
+	let prds = $state<any[]>([]);
+	let showInlineFeature = $state(false);
+	let showInlinePrd = $state(false);
+	let inlineFeatureName = $state('');
+	let inlinePrdName = $state('');
+	let creatingInline = $state(false);
 
 	const typeConfig: Record<string, { label: string; color: string; icon: any; placeholder: string }> = {
 		prd: {
@@ -43,21 +53,84 @@
 	let config = $derived(typeConfig[specType] || typeConfig.task);
 	let llmContext = $derived(`Title: ${title}\n\nDescription: ${description}\n\nContent:\n${content}`);
 
+	$effect(() => {
+		if (open) {
+			loadLinkableSpecs();
+		}
+	});
+
+	async function loadLinkableSpecs() {
+		if (specType === 'task') {
+			const res = await fetch(`/api/projects/${projectId}/specs?type=feature`);
+			features = await res.json();
+		} else if (specType === 'feature') {
+			const res = await fetch(`/api/projects/${projectId}/specs?type=prd`);
+			prds = await res.json();
+		}
+	}
+
+	async function createInlineFeature() {
+		if (!inlineFeatureName.trim()) return;
+		creatingInline = true;
+		const res = await fetch(`/api/projects/${projectId}/specs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ title: inlineFeatureName.trim(), description: '', content: '', type: 'feature' })
+		});
+		const spec = await res.json();
+		features = [...features, spec];
+		selectedFeatureId = String(spec.id);
+		inlineFeatureName = '';
+		showInlineFeature = false;
+		creatingInline = false;
+	}
+
+	async function createInlinePrd() {
+		if (!inlinePrdName.trim()) return;
+		creatingInline = true;
+		const res = await fetch(`/api/projects/${projectId}/specs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ title: inlinePrdName.trim(), description: '', content: '', type: 'prd' })
+		});
+		const spec = await res.json();
+		prds = [...prds, spec];
+		selectedPrdId = String(spec.id);
+		inlinePrdName = '';
+		showInlinePrd = false;
+		creatingInline = false;
+	}
+
 	function handleSave() {
 		if (!title.trim()) return;
-		onsave({ title, description, content, type: specType, priority });
-		title = '';
-		description = '';
-		content = '';
-		priority = 'medium';
+		onsave({
+			title,
+			description,
+			content,
+			type: specType,
+			priority,
+			featureId: selectedFeatureId ? Number(selectedFeatureId) : null,
+			parentId: selectedPrdId ? Number(selectedPrdId) : null
+		});
+		resetForm();
 	}
 
 	function handleClose() {
+		resetForm();
+		onclose();
+	}
+
+	function resetForm() {
 		title = '';
 		description = '';
 		content = '';
 		priority = 'medium';
-		onclose();
+		selectedFeatureId = '';
+		selectedPrdId = '';
+		showInlineFeature = false;
+		showInlinePrd = false;
+		inlineFeatureName = '';
+		inlinePrdName = '';
 	}
 </script>
 
@@ -74,6 +147,66 @@
 					<button class="spec-close" onclick={handleClose}><X size={20} /></button>
 				</div>
 				<div class="spec-form">
+					{#if specType === 'task'}
+						<div class="spec-field">
+							<label>Feature</label>
+							<div class="link-row">
+								<select bind:value={selectedFeatureId} class="link-select">
+									<option value="">No feature</option>
+									{#each features as f}
+										<option value={String(f.id)}>{f.title}</option>
+									{/each}
+								</select>
+								<button class="link-add-btn" onclick={() => showInlineFeature = true} title="Create new feature">
+									<Plus size={14} />
+								</button>
+							</div>
+							{#if showInlineFeature}
+								<div class="inline-create">
+									<input
+										type="text"
+										placeholder="Feature name"
+										bind:value={inlineFeatureName}
+										onkeydown={(e) => e.key === 'Enter' && createInlineFeature()}
+									/>
+									<button class="inline-confirm" onclick={createInlineFeature} disabled={!inlineFeatureName.trim() || creatingInline}>
+										{creatingInline ? '...' : 'Add'}
+									</button>
+									<button class="inline-cancel" onclick={() => { showInlineFeature = false; inlineFeatureName = ''; }}>Cancel</button>
+								</div>
+							{/if}
+						</div>
+					{/if}
+					{#if specType === 'feature'}
+						<div class="spec-field">
+							<label>PRD</label>
+							<div class="link-row">
+								<select bind:value={selectedPrdId} class="link-select">
+									<option value="">No PRD</option>
+									{#each prds as p}
+										<option value={String(p.id)}>{p.title}</option>
+									{/each}
+								</select>
+								<button class="link-add-btn" onclick={() => showInlinePrd = true} title="Create new PRD">
+									<Plus size={14} />
+								</button>
+							</div>
+							{#if showInlinePrd}
+								<div class="inline-create">
+									<input
+										type="text"
+										placeholder="PRD name"
+										bind:value={inlinePrdName}
+										onkeydown={(e) => e.key === 'Enter' && createInlinePrd()}
+									/>
+									<button class="inline-confirm" onclick={createInlinePrd} disabled={!inlinePrdName.trim() || creatingInline}>
+										{creatingInline ? '...' : 'Add'}
+									</button>
+									<button class="inline-cancel" onclick={() => { showInlinePrd = false; inlinePrdName = ''; }}>Cancel</button>
+								</div>
+							{/if}
+						</div>
+					{/if}
 					<div class="spec-field">
 						<label>Title</label>
 						<input
@@ -220,6 +353,92 @@
 		border-color: var(--color-accent);
 		box-shadow: 0 0 0 2px var(--color-accent-muted);
 	}
+	.link-row {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+	.link-select {
+		flex: 1;
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-xs);
+		font-family: var(--font-body);
+		font-size: var(--text-sm);
+		color: var(--color-text);
+		background: var(--color-surface);
+	}
+	.link-select:focus {
+		outline: none;
+		border-color: var(--color-accent);
+	}
+	.link-add-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		border: 1px dashed var(--color-border);
+		border-radius: var(--radius-xs);
+		background: transparent;
+		color: var(--color-text-tertiary);
+		cursor: pointer;
+		transition: all var(--duration-fast) ease;
+		flex-shrink: 0;
+	}
+	.link-add-btn:hover {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+		background: var(--color-accent-muted);
+	}
+	.inline-create {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		margin-top: var(--space-1);
+	}
+	.inline-create input {
+		flex: 1;
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius-xs);
+		font-family: var(--font-body);
+		font-size: var(--text-sm);
+		color: var(--color-text);
+		background: var(--color-surface);
+	}
+	.inline-create input:focus {
+		outline: none;
+		box-shadow: 0 0 0 2px var(--color-accent-muted);
+	}
+	.inline-confirm {
+		padding: var(--space-2) var(--space-3);
+		font-family: var(--font-display);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		background: var(--color-accent);
+		color: oklch(0.97 0.005 250);
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius-xs);
+		cursor: pointer;
+	}
+	.inline-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+	.inline-cancel {
+		padding: var(--space-2) var(--space-3);
+		font-family: var(--font-display);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		background: transparent;
+		color: var(--color-text-secondary);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-xs);
+		cursor: pointer;
+	}
+	.inline-cancel:hover { border-color: var(--color-border-strong); color: var(--color-text); }
 	.spec-llm {
 		width: 320px;
 		min-width: 280px;

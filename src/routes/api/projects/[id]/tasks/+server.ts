@@ -1,5 +1,5 @@
 import { db } from "$lib/server/db";
-import { tasks, dependencies } from "$lib/server/db/schema";
+import { tasks, dependencies, specs } from "$lib/server/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
@@ -38,8 +38,24 @@ export const GET: RequestHandler = async ({ params, url }) => {
 
   const taskMap = new Map(allTasks.map((t) => [t.id, t]));
 
+  const allFeatureIds = allTasks
+    .map((t) => t.featureId)
+    .filter((id): id is number => id !== null);
+  const featureMap = new Map<number, string>();
+  if (allFeatureIds.length > 0) {
+    const featureSpecs = db
+      .select({ id: specs.id, title: specs.title })
+      .from(specs)
+      .where(sql`${specs.id} IN (${allFeatureIds.join(",")})`)
+      .all();
+    for (const f of featureSpecs) {
+      featureMap.set(f.id, f.title);
+    }
+  }
+
   const tasksWithMeta = allTasks.map((t) => ({
     ...t,
+    feature: t.featureId ? { id: t.featureId, title: featureMap.get(t.featureId) || "" } : null,
     subtasks: allTasks.filter((s) => s.parentId === t.id),
     dependencies: allDeps
       .filter((d) => d.taskId === t.id)
@@ -93,6 +109,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
       metadata: body.metadata ? JSON.stringify(body.metadata) : "{}",
       order: body.order ?? taskNumber,
       specId,
+      featureId: body.featureId ? Number(body.featureId) : null,
       isBacklog: body.isBacklog ?? false,
       parentId: body.parentId ? Number(body.parentId) : null,
       createdAt: now,

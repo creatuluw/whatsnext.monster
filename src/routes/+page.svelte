@@ -104,16 +104,10 @@
 	<div class="project-grid">
 		{#each projects as project, i}
 			<a href="/projects/{project.id}" class="project-card entrance entrance-d{i % 6 > 4 ? 4 : i % 6}">
-				<div class="card-id">PRJ-{project.id}</div>
+				<div class="card-id">PRJ-{project.id}{#if project.folderPath} · {project.folderPath}{/if}</div>
 				<h3 class="card-title">{project.name}</h3>
 				{#if project.description}
 					<p class="card-body">{project.description}</p>
-				{/if}
-				{#if project.folderPath}
-					<div class="card-folder">
-						<Folder size={12} class="folder-icon-lucide" />
-						<span class="folder-name">{project.folderPath}</span>
-					</div>
 				{/if}
 				<div class="card-footer">
 					<ProgressBar percent={project.progress} />
@@ -219,23 +213,7 @@
 		color: var(--color-text-secondary);
 		margin-bottom: var(--space-4);
 	}
-	.card-folder {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin-bottom: var(--space-4);
-		padding: var(--space-1) var(--space-2);
-		background: var(--color-surface-sunken);
-		border-radius: var(--radius-xs);
-		width: fit-content;
-	}
-	:global(.folder-icon-lucide) { color: var(--color-text-secondary); flex-shrink: 0; }
-	.folder-name {
-		font-family: var(--font-mono);
-		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-		letter-spacing: 0.02em;
-	}
+
 	.card-footer { margin-top: auto; }
 	.card-meta {
 		display: flex;

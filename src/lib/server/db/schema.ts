@@ -67,6 +67,9 @@ export const tasks = sqliteTable(
     specId: integer("spec_id").references(() => specs.id, {
       onDelete: "set null",
     }),
+    featureId: integer("feature_id").references(() => specs.id, {
+      onDelete: "set null",
+    }),
     isBacklog: integer("is_backlog", { mode: "boolean" })
       .notNull()
       .default(false),
@@ -82,6 +85,7 @@ export const tasks = sqliteTable(
     projectTaskIdx: index("tasks_project_id_idx").on(table.projectId),
     tagTaskIdx: index("tasks_tag_id_idx").on(table.tagId),
     statusIdx: index("tasks_status_idx").on(table.status),
+    featureIdx: index("tasks_feature_id_idx").on(table.featureId),
     parentIdx: index("tasks_parent_id_idx").on(table.parentId),
   }),
 );

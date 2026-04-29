@@ -141,6 +141,14 @@ export function initDatabase() {
       `ALTER TABLE tasks ADD COLUMN is_backlog INTEGER NOT NULL DEFAULT 0`,
     );
   }
+  if (!taskColNames.includes("feature_id")) {
+    sqlite.exec(
+      `ALTER TABLE tasks ADD COLUMN feature_id INTEGER REFERENCES specs(id) ON DELETE SET NULL`,
+    );
+    sqlite.exec(
+      `CREATE INDEX IF NOT EXISTS tasks_feature_id_idx ON tasks(feature_id)`,
+    );
+  }
 }
 
 initDatabase();
